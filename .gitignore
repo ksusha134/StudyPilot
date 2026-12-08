@@ -18,3 +18,6 @@ build/
 # Local StudyPilot database files
 *.db
 *.sqlite
+
+# Generated Project CI artifacts
+/reports/

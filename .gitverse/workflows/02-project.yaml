@@ -1,0 +1,33 @@
+name: StudyPilot - Project CI
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - 'studypilot/planner.py'
+      - 'studypilot/report.py'
+      - 'data/study_week.json'
+      - '.gitverse/workflows/02-project.yaml'
+jobs:
+  report:
+    name: Generate and verify study plan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Generate HTML, JSON and CSV from input with StudyPilot
+        run: python -m studypilot.report generate data/study_week.json reports --revision "$(git rev-parse HEAD)"
+      - name: Verify deadlines, capacity, workload and artifact consistency
+        run: python -m studypilot.report verify data/study_week.json reports --revision "$(git rev-parse HEAD)"
+      - name: Publish verified study plan
+        uses: actions/upload-artifact@v4
+        with:
+          name: studypilot-study-report
+          if-no-files-found: error
+          path: |
+            reports/study-report.html
+            reports/study-plan.json
+            reports/study-plan.csv
+            reports/validation.txt

@@ -10,7 +10,7 @@ StudyPilot is a student planning application. It stores university disciplines a
 - Request validation for task duration, priority, task type, availability, and date ranges.
 - Automated unit and API integration tests.
 
-The browser interface provides assignment and discipline management, daily availability, a calendar with generated study sessions, and workload analytics. Project CI report generation is planned for the next stage.
+The browser interface provides assignment and discipline management, daily availability, a calendar with generated study sessions, and workload analytics. The project also generates a reproducible offline HTML report, JSON schedule and CSV export from a JSON dataset.
 
 ## Requirements
 
@@ -69,11 +69,26 @@ See [docs/API.md](docs/API.md) for request examples, response behavior, and stat
 
 ## Quality CI
 
-The `StudyPilot - Quality CI` workflow is stored in `.gitverse/workflows/01-quality.yaml`. It runs Ruff static analysis and the planner/API test suite. It supports automatic runs on pushes to `master` and manual runs from GitVerse.
+The `StudyPilot - Quality CI` workflow is stored in `.gitverse/workflows/01-quality.yaml`. It runs Ruff static analysis and the planner, API, frontend and report test suite. It supports automatic runs on pushes to `master` and manual runs from GitVerse.
 
 ## Project CI
 
-The project-specific automation that generates a reproducible study-plan report is not implemented yet. It will be added as a separate workflow; its generated artifact and run links will be documented here and in `SUBMISSION.md` after verification.
+The separate `StudyPilot - Project CI` workflow (`.gitverse/workflows/02-project.yaml`) runs on changes to the report engine, planner, demo data or its workflow, and can be launched manually for an on-demand report. It needs only Python's standard library. The committed demo input (`data/study_week.json`) contains synthetic data and a fixed start date; it never reads the local SQLite database. The report uses the same planning algorithm as the app.
+
+Generate and validate locally:
+
+```bash
+python -m studypilot.report generate data/study_week.json reports
+python -m studypilot.report verify data/study_week.json reports
+```
+
+Open `reports/study-report.html` in a browser. The report contains daily capacity and allocated minutes, the schedule, unscheduled work, input tasks and rule-based recommendations. `study-plan.json` contains the data and totals; `study-plan.csv` is the schedule with UTF-8 BOM for spreadsheet import. `validation.txt` is created only after the verifier checks the source hash, revision, deadlines, capacity, conserved workload, totals and consistency of HTML/CSV with JSON. A failure exits nonzero and blocks publication. Reports include the commit hash in CI, and all four generated files are uploaded as `studypilot-study-report` on the successful run's artifact page. No generated files are committed. See [SUBMISSION.md](SUBMISSION.md) for run links once verified.
+
+For the sample input: 480 minutes available, 420 scheduled, 90 unscheduled (60 overdue and 30 cannot fit by the deadline). This also illustrates why total free time is not sufficient if it is available after a deadline. Use another JSON file with the same format for your own offline report; keep personal data out of public CI.
+
+## New contribution
+
+StudyPilot was created for this assignment, replacing the instructor's demo code with a deterministic planning engine, persistent SQLite data, REST API, browser UI, report generation and validation, tests and two project-specific workflows.
 
 ## Development notes
 

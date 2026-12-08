@@ -17,7 +17,7 @@ jobs:
       - name: Check Python code
         run: python -m ruff check studypilot tests
   tests:
-    name: Planner behavior (pytest)
+    name: Functional and integration tests (pytest)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -26,5 +26,5 @@ jobs:
           python-version: '3.11'
       - name: Install development dependencies
         run: python -m pip install -r requirements-dev.txt
-      - name: Test deadlines, priorities and capacity
+      - name: Test planner, API, frontend and report artifacts
         run: python -m pytest -v
