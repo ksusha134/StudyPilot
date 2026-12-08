@@ -1,0 +1,17 @@
+{
+  "start": "2026-12-07",
+  "availability": {
+    "2026-12-07": 90,
+    "2026-12-08": 120,
+    "2026-12-09": 60,
+    "2026-12-10": 120,
+    "2026-12-11": 90
+  },
+  "tasks": [
+    {"id": "math", "title": "Домашняя работа по математике", "deadline": "2026-12-08", "minutes": 120, "priority": 3},
+    {"id": "python", "title": "Лабораторная по Python", "deadline": "2026-12-09", "minutes": 180, "priority": 2},
+    {"id": "slides", "title": "Подготовка презентации", "deadline": "2026-12-11", "minutes": 150, "priority": 1},
+    {"id": "essay", "title": "Эссе", "deadline": "2026-12-06", "minutes": 60},
+    {"id": "quiz", "title": "Вводный тест", "deadline": "2026-12-07", "minutes": 20, "completed": true}
+  ]
+}

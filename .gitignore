@@ -10,3 +10,7 @@ dist/
 build/
 *.pyc
 .DS_Store
+
+.venv/
+.coverage
+*.sqlite3
