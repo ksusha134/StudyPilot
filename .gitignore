@@ -14,3 +14,7 @@ build/
 .venv/
 .coverage
 *.sqlite3
+
+# Local StudyPilot database files
+*.db
+*.sqlite
