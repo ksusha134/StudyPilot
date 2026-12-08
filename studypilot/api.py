@@ -15,6 +15,7 @@ from studypilot.database import (
     create_session_factory,
     get_session,
 )
+from studypilot.frontend import mount_frontend
 from studypilot.models import Base, DailyAvailability, Discipline, StudyTask
 from studypilot.planner import Task, create_plan
 from studypilot.schemas import (
@@ -300,6 +301,7 @@ def create_app(database_url: str | None = None) -> FastAPI:
             summary=summary,
         )
 
+    mount_frontend(app)
     return app
 
 

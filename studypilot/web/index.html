@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>StudyPilot — учебный планировщик</title>
+  <link rel="stylesheet" href="/assets/style.css">
+  <script src="/assets/app.js" defer></script>
+</head>
+<body>
+  <aside class="sidebar">
+    <a class="brand" href="#overview"><span class="brand-mark">S.</span><span>StudyPilot<small>Учебное пространство</small></span></a>
+    <div class="nav-label">ПРОСТРАНСТВО</div>
+    <nav aria-label="Разделы">
+      <button data-view="overview" class="active"><span>▦</span> Обзор</button>
+      <button data-view="tasks"><span>☷</span> Задания</button>
+      <button data-view="disciplines"><span>▤</span> Дисциплины</button>
+      <button data-view="planner"><span>▣</span> Планирование</button>
+      <button data-view="analytics"><span>▥</span> Аналитика</button>
+    </nav>
+    <div class="sidebar-footer"><span class="status-dot"></span> Локальное пространство <a href="/docs" target="_blank" rel="noopener">API / Swagger ↗</a></div>
+  </aside>
+  <main>
+    <header class="topbar"><div><div class="eyebrow">МОЁ ОБУЧЕНИЕ</div><h1 id="page-title">Обзор</h1></div><div class="top-actions"><span id="today-label" class="muted"></span><button class="primary" id="new-task">+ Задание</button></div></header>
+    <div id="notice" role="status" aria-live="polite" hidden></div>
+    <section id="overview" class="view">
+      <div class="intro"><div><p class="eyebrow">ВАША УЧЕБНАЯ НЕДЕЛЯ</p><h2>Учёба под контролем.</h2><p>Планируйте задания с учётом дедлайнов и свободного времени.</p></div><button class="primary" data-go="planner">Составить план →</button></div>
+      <div id="metrics" class="metrics"></div>
+      <div class="two-col"><article class="panel"><div class="panel-heading"><div><h3>Ближайшие задания</h3><p>По сроку сдачи</p></div><button class="text-button" data-go="tasks">Все задания →</button></div><div id="upcoming"></div></article><article class="panel"><div class="panel-heading"><div><h3>Прогресс</h3><p>По всем добавленным заданиям</p></div></div><div id="progress"></div></article></div>
+    </section>
+    <section id="tasks" class="view" hidden>
+      <article class="panel"><div class="panel-heading"><div><h3>Все задания</h3><p>Управляйте учебной нагрузкой</p></div></div><div class="filters"><label>Поиск<input id="search" type="search" placeholder="Название задания"></label><label>Статус<select id="status-filter"><option value="">Все статусы</option><option value="todo">К выполнению</option><option value="in_progress">В работе</option><option value="completed">Выполнено</option></select></label><label>Дисциплина<select id="discipline-filter"><option value="">Все дисциплины</option></select></label></div><div id="task-list"></div></article>
+    </section>
+    <section id="disciplines" class="view" hidden>
+      <article class="panel"><div class="panel-heading"><div><h3>Мои дисциплины</h3><p>Предметы и преподаватели</p></div><button class="primary" id="new-discipline">+ Дисциплина</button></div><div id="discipline-list" class="discipline-grid"></div></article>
+    </section>
+    <section id="planner" class="view" hidden>
+      <article class="panel"><div class="panel-heading"><div><h3>Учебный календарь</h3><p>Укажите период и доступные минуты на каждый день. План учитывает сохранённые задания.</p></div></div><form id="range-form" class="filters"><label>Начало<input type="date" id="start" required></label><label>Конец<input type="date" id="end" required></label><button class="secondary" type="submit">Показать период</button></form><div class="availability"><div class="panel-heading"><div><h3>Свободное время</h3><p>Неуказанные дни считаются недоступными.</p></div></div><form id="capacity-form"><div id="capacity-grid" class="capacity-grid"></div><button class="secondary" type="submit">Сохранить время</button></form></div><div class="plan-actions"><p>План строится по ближайшим дедлайнам, затем по приоритету.</p><button class="primary" id="generate-plan">Сформировать план</button></div></article>
+      <div id="plan-result" hidden><div id="plan-metrics" class="metrics"></div><article class="panel"><div class="panel-heading"><div><h3>Распределение по дням</h3><p>Длительность запланированных учебных сессий</p></div></div><div id="plan-days" class="plan-days"></div></article><article class="panel"><div class="panel-heading"><div><h3>Риски и остаток работы</h3><p>Нераспределённая работа не исчезает из плана.</p></div></div><div id="risks"></div></article></div>
+    </section>
+    <section id="analytics" class="view" hidden><div id="analytics-metrics" class="metrics"></div><div class="two-col"><article class="panel"><div class="panel-heading"><div><h3>Нагрузка по дисциплинам</h3><p>Оценочная трудоёмкость незавершённых заданий</p></div></div><div id="subject-chart"></div></article><article class="panel"><div class="panel-heading"><div><h3>Статусы заданий</h3><p>Фактические отметки пользователя</p></div></div><div id="status-chart"></div></article></div></section>
+  </main>
+  <dialog id="task-dialog"><form id="task-form"><div class="panel-heading"><h3 id="task-dialog-title">Новое задание</h3><button type="button" class="icon-button" data-close="task-dialog" aria-label="Закрыть">×</button></div><label>Название<input name="title" required maxlength="200"></label><label>Дисциплина<select name="discipline_id" id="task-discipline"></select></label><div class="form-grid"><label>Тип<select name="task_type"><option value="homework">Домашняя работа</option><option value="lab">Лабораторная</option><option value="test">Контрольная</option><option value="exam">Экзамен</option><option value="project">Проект</option><option value="reading">Чтение</option><option value="other">Другое</option></select></label><label>Дедлайн<input name="deadline" type="date" required></label><label>Минуты<input name="estimated_minutes" type="number" min="1" step="1" required value="60"></label><label>Приоритет<select name="priority"><option value="1">Низкий</option><option value="2" selected>Обычный</option><option value="3">Высокий</option></select></label></div><label>Статус<select name="status"><option value="todo">К выполнению</option><option value="in_progress">В работе</option><option value="completed">Выполнено</option></select></label><label>Описание<textarea name="description" rows="3"></textarea></label><p class="form-error" role="alert" hidden></p><div class="dialog-actions"><button class="secondary" type="button" data-close="task-dialog">Отмена</button><button class="primary" type="submit">Сохранить</button></div></form></dialog>
+  <dialog id="discipline-dialog"><form id="discipline-form"><div class="panel-heading"><h3 id="discipline-dialog-title">Новая дисциплина</h3><button type="button" class="icon-button" data-close="discipline-dialog" aria-label="Закрыть">×</button></div><label>Название<input name="name" required maxlength="120"></label><label>Код<input name="code" maxlength="32"></label><label>Преподаватель<input name="teacher" maxlength="120"></label><p class="form-error" role="alert" hidden></p><div class="dialog-actions"><button class="secondary" type="button" data-close="discipline-dialog">Отмена</button><button class="primary" type="submit">Сохранить</button></div></form></dialog>
+</body>
+</html>

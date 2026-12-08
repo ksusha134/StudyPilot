@@ -10,7 +10,7 @@ StudyPilot is a student planning application. It stores university disciplines a
 - Request validation for task duration, priority, task type, availability, and date ranges.
 - Automated unit and API integration tests.
 
-The current version is the backend foundation. The browser interface and Project CI report pipeline are planned for subsequent stages.
+The browser interface provides assignment and discipline management, daily availability, a calendar with generated study sessions, and workload analytics. Project CI report generation is planned for the next stage.
 
 ## Requirements
 
@@ -34,7 +34,9 @@ Other platforms can activate the virtual environment with their usual Python com
 uvicorn studypilot.api:app --reload
 ```
 
-Open the interactive API documentation at `http://127.0.0.1:8000/docs`.
+Open the StudyPilot application at `http://127.0.0.1:8000/`. Interactive API documentation is available at `http://127.0.0.1:8000/docs`.
+
+In the planner, choose a date range (up to 31 days), enter available minutes for each day, and generate the plan. Changes to assignments or availability invalidate the displayed plan. Analytics use estimated workload, not measured study time. The UI runs locally without a CDN or Node.js.
 
 The default database is `studypilot.db` in the repository root. To use a different SQLAlchemy database URL, set the `STUDYPILOT_DATABASE_URL` environment variable before starting the server. Local database files are excluded from Git.
 
