@@ -1,95 +1,129 @@
 # StudyPilot
 
-StudyPilot is a student planning application. It stores university disciplines and assignments, records the time available for studying, and generates a study plan that respects deadlines, priorities, and daily capacity.
+StudyPilot — персональное приложение студента для управления учебными заданиями и автоматического распределения нагрузки. Оно помогает составить реалистичный план на основе дедлайнов, приоритетов, оценочной трудоёмкости заданий и доступного времени.
 
-## Current functionality
+## Возможности
 
-- A deterministic planning algorithm that splits tasks across days and reports overdue or unscheduled work.
-- A SQLite database for disciplines, tasks, and daily study availability.
-- A FastAPI REST API for managing academic data and generating plans.
-- Request validation for task duration, priority, task type, availability, and date ranges.
-- Automated unit and API integration tests.
+- Учёт дисциплин, преподавателей, заданий и статусов выполнения.
+- Создание, редактирование, удаление, поиск и фильтрация заданий.
+- Настройка доступного времени на каждый день и построение плана на выбранный период.
+- Распределение больших заданий между днями; отдельное отображение просроченных и нераспределённых работ.
+- Визуализация учебной нагрузки и прогресса в адаптивном веб-интерфейсе.
+- Воспроизводимая генерация HTML-отчёта, JSON и CSV из демонстрационного или собственного JSON-файла.
+- Проверка отчётов перед публикацией в CI.
 
-The browser interface provides assignment and discipline management, daily availability, a calendar with generated study sessions, and workload analytics. The project also generates a reproducible offline HTML report, JSON schedule and CSV export from a JSON dataset.
+## Установка и запуск
 
-## Requirements
-
-- Python 3.11 or newer.
-
-## Installation
-
-Windows Git Bash:
+Требуется Python 3.11 или новее. GitVerse CI использует Python 3.11, локальная проверка выполнена на Python 3.12.7. Node.js, внешние API и ключи не требуются.
 
 ```bash
+# Windows (Git Bash)
+git clone https://gitverse.ru/kseniatel/project_2026.git
+cd project_2026
 python -m venv .venv
 source .venv/Scripts/activate
 python -m pip install -r requirements-dev.txt
+python -m uvicorn studypilot.api:app --reload
 ```
 
-Other platforms can activate the virtual environment with their usual Python command, for example `source .venv/bin/activate` on macOS or Linux.
+На Linux/macOS активируйте окружение командой `source .venv/bin/activate`.
 
-## Run the API
+- Приложение: http://127.0.0.1:8000/
+- Swagger UI: http://127.0.0.1:8000/docs
 
-```bash
-uvicorn studypilot.api:app --reload
-```
+Создайте дисциплину и задание, укажите дедлайн, длительность и приоритет. В разделе планирования выберите период (до 31 дня), сохраните доступные минуты и сформируйте расписание. Изменения заданий или доступности сбрасывают ранее показанный план, чтобы не выдавать его за актуальный.
 
-Open the StudyPilot application at `http://127.0.0.1:8000/`. Interactive API documentation is available at `http://127.0.0.1:8000/docs`.
+По умолчанию данные сохраняются в локальной SQLite-базе `studypilot.db`. При необходимости её URL задаётся переменной `STUDYPILOT_DATABASE_URL`. База исключена из Git. Приложение рассчитано на одного локального пользователя; не публикуйте сервер с личными данными без авторизации.
 
-In the planner, choose a date range (up to 31 days), enter available minutes for each day, and generate the plan. Changes to assignments or availability invalidate the displayed plan. Analytics use estimated workload, not measured study time. The UI runs locally without a CDN or Node.js.
+## Архитектура
 
-The default database is `studypilot.db` in the repository root. To use a different SQLAlchemy database URL, set the `STUDYPILOT_DATABASE_URL` environment variable before starting the server. Local database files are excluded from Git.
+| Компонент | Назначение |
+|---|---|
+| `studypilot/planner.py` | Алгоритм распределения учебной нагрузки |
+| `studypilot/api.py`, `schemas.py` | REST API и проверка входных данных |
+| `studypilot/database.py`, `models.py` | SQLite и SQLAlchemy |
+| `studypilot/frontend.py`, `studypilot/web/` | Веб-интерфейс и подключение ресурсов |
+| `studypilot/report.py` | Генерация и независимая проверка отчётов |
+| `data/study_week.json` | Вымышленные демонстрационные данные |
+| `tests/` | Функциональные и интеграционные тесты |
+| `.gitverse/workflows/` | Два отдельных CI-процесса |
 
-## Run the command-line planner
+Интерфейс получает и изменяет данные через REST API. API передаёт задания из базы в тот же алгоритм, который используется в консольном приложении и Project CI. Описание методов: [docs/API.md](docs/API.md).
 
-The original algorithm can also be run against the demonstration JSON input:
+### Правила планирования
 
-```bash
-python -m studypilot data/study_week.json
-```
+Задания сортируются по ближайшему дедлайну, затем по убыванию приоритета, затем по идентификатору для стабильного результата. Дата дедлайна включается в допустимый период. Выполненные работы исключаются. Алгоритм не превышает дневную доступность, сохраняет нераспределённый объём работы и отмечает причины: `overdue` (просрочено) или `insufficient_time` (недостаточно времени в допустимом периоде).
 
-## Tests and static analysis
+Алгоритм детерминированный. Это эвристика планирования, а не оптимизатор максимального числа полностью выполненных заданий. Он распределяет минуты по дням, а не конкретные часы начала и окончания.
+
+## Локальные проверки
 
 ```bash
 python -m ruff check studypilot tests
 python -m pytest -v
 ```
 
-The API integration tests use a temporary SQLite database and do not modify the local application database.
+Набор включает 54 теста: 17 тестов планировщика, 23 теста REST API и SQLite, 3 теста доступности интерфейса и его ресурсов, 11 тестов генерации и валидации отчётов. API-тесты используют изолированную временную базу и не меняют данные пользователя.
 
-## API overview
-
-- `GET /api/health` — health check.
-- `/api/disciplines` — create and list disciplines; `/api/disciplines/{id}` — read, update, and delete one discipline.
-- `/api/tasks` — create and list tasks; `/api/tasks/{id}` — read, update, and delete one task.
-- `PUT /api/availability/{day}` and `GET /api/availability` — manage daily study capacity.
-- `GET /api/plan` — generate a plan from saved tasks and availability.
-
-See [docs/API.md](docs/API.md) for request examples, response behavior, and status codes.
+В локальном окружении Ruff обнаружил два замечания I001 в импортах `api.py` и `models.py`. Они исправлены командой `python -m ruff check --fix studypilot tests` до коммита backend. Повторный запуск Ruff успешен, функциональные тесты также успешны. Подробности и ссылки: [SUBMISSION.md](SUBMISSION.md).
 
 ## Quality CI
 
-The `StudyPilot - Quality CI` workflow is stored in `.gitverse/workflows/01-quality.yaml`. It runs Ruff static analysis and the planner, API, frontend and report test suite. It supports automatic runs on pushes to `master` and manual runs from GitVerse.
+Конфигурация: [01-quality.yaml](.gitverse/workflows/01-quality.yaml).
+
+Запуск автоматически при push в `master`, также доступен ручной запуск. Два независимых задания:
+
+- **Static analysis (Ruff)** — `python -m ruff check studypilot tests` проверяет качество Python-кода.
+- **Functional and integration tests (pytest)** — `python -m pytest -v` проверяет алгоритм, работу API, доступность интерфейса и корректность отчётов. Например, тесты проверяют невозможность планирования после дедлайна, сохранение объёма задач и выявление повреждённых артефактов.
+
+Ошибки не скрываются и приводят к неуспешному статусу соответствующего задания. В журналах видны команды, результаты и диагностика.
+
+Подтверждённый автоматический запуск: [Quality CI #2409727](https://gitverse.ru/kseniatel/project_2026/cicd/2409727).
 
 ## Project CI
 
-The separate `StudyPilot - Project CI` workflow (`.gitverse/workflows/02-project.yaml`) runs on changes to the report engine, planner, demo data or its workflow, and can be launched manually for an on-demand report. It needs only Python's standard library. The committed demo input (`data/study_week.json`) contains synthetic data and a fixed start date; it never reads the local SQLite database. The report uses the same planning algorithm as the app.
+Конфигурация: [02-project.yaml](.gitverse/workflows/02-project.yaml).
 
-Generate and validate locally:
+Workflow запускается при изменениях планировщика, генератора, входных данных или своей конфигурации, а также вручную. Он использует только стандартную библиотеку Python и демонстрационный JSON, не читает локальную базу данных и не зависит от внешних сервисов.
+
+Выполняемые действия:
+
+1. Получение актуального кода и исходных данных.
+2. Построение учебного плана, расчёт нагрузки и рисков.
+3. Генерация HTML, JSON и CSV.
+4. Проверка дедлайнов, дневных ограничений, сохранения объёма работ, причин нераспределения, итогов и согласованности файлов.
+5. Публикация проверенных результатов через `actions/upload-artifact@v4`.
+
+Результат: [Project CI #2409728](https://gitverse.ru/kseniatel/project_2026/cicd/2409728). На странице запуска откройте раздел артефактов и скачайте `studypilot-study-report`. В архиве:
+
+| Файл | Содержимое |
+|---|---|
+| `study-report.html` | Нагрузка по дням, расписание, риски, рекомендации |
+| `study-plan.json` | Входные задачи, результаты и метрики, SHA-256 входных данных и идентификатор коммита |
+| `study-plan.csv` | Учебное расписание, UTF-8 BOM для импорта в табличный редактор |
+| `validation.txt` | Результат проверки и контрольные суммы трёх файлов |
+
+Для демонстрационного периода 7–11 декабря 2026 г. доступно 480 минут; запланировано 420, не распределено 90 (60 просрочено и 30 не помещаются до дедлайна). Два активных задания распределены полностью, одно выполненное ранее исключено. Оставшиеся свободные 60 минут приходятся на более позднюю дату и не устраняют уже пропущенные сроки.
+
+### Воспроизведение результата локально
 
 ```bash
+python -m studypilot data/study_week.json
 python -m studypilot.report generate data/study_week.json reports
 python -m studypilot.report verify data/study_week.json reports
 ```
 
-Open `reports/study-report.html` in a browser. The report contains daily capacity and allocated minutes, the schedule, unscheduled work, input tasks and rule-based recommendations. `study-plan.json` contains the data and totals; `study-plan.csv` is the schedule with UTF-8 BOM for spreadsheet import. `validation.txt` is created only after the verifier checks the source hash, revision, deadlines, capacity, conserved workload, totals and consistency of HTML/CSV with JSON. A failure exits nonzero and blocks publication. Reports include the commit hash in CI, and all four generated files are uploaded as `studypilot-study-report` on the successful run's artifact page. No generated files are committed. See [SUBMISSION.md](SUBMISSION.md) for run links once verified.
+Откройте `reports/study-report.html`. Для анализа своих заданий можно подготовить JSON того же формата. В публичный репозиторий не следует добавлять личные данные. Генерируемая папка `reports/` исключена из Git: артефакты CI действительно создаются при запуске, а не берутся из заранее сохранённых файлов. Срок доступности артефактов зависит от настроек GitVerse; при необходимости отчёт можно создать заново ручным запуском.
 
-For the sample input: 480 minutes available, 420 scheduled, 90 unscheduled (60 overdue and 30 cannot fit by the deadline). This also illustrates why total free time is not sufficient if it is available after a deadline. Use another JSON file with the same format for your own offline report; keep personal data out of public CI.
+## Вклад в рамках задания
 
-## New contribution
+StudyPilot создан в рамках этого задания на основе организационного шаблона преподавателя, а не является копией ранее разработанного приложения. Учебные демонстрационные программы заменены новой предметной логикой. Добавлены алгоритм, модели данных, REST API, интерфейс, генератор и валидатор отчётов, автоматические тесты и два workflow. Разработка велась последовательными коммитами; использование ИИ и проверка результатов описаны в [AI_MODELS.md](AI_MODELS.md).
 
-StudyPilot was created for this assignment, replacing the instructor's demo code with a deterministic planning engine, persistent SQLite data, REST API, browser UI, report generation and validation, tests and two project-specific workflows.
+## Ограничения
 
-## Development notes
+- Локальная версия без авторизации, синхронизации и мобильного PWA.
+- Аналитика использует оценочную трудоёмкость заданий, а не фактический учёт времени или прогноз успеваемости.
+- В CI используется вымышленный фиксированный набор данных; пользовательская SQLite-база в репозиторий не загружается.
+- При локальном запуске тестов зафиксировано `StarletteDeprecationWarning` об интеграции TestClient с HTTPX. Это предупреждение о будущей совместимости, не падение теста: все 54 теста прошли. Предупреждение не подавлено. При дальнейшем развитии необходимо проверить рекомендованную миграцию на совместимую версию тестового клиента.
 
-The planner prioritizes the earliest deadline, then higher priority, then stable task ID. A deadline day is inclusive. Work that cannot fit is preserved in the result rather than silently discarded. The algorithm is deterministic and does not currently optimize the number of fully completed tasks or schedule time slots within a day.
+Навигация для преподавателя и подтверждения: [SUBMISSION.md](SUBMISSION.md).
