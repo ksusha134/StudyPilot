@@ -1,0 +1,41 @@
+name: Study report
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'studypilot/planner.py'
+      - 'studypilot/report.py'
+      - 'data/study_week.json'
+      - '.github/workflows/report.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  report:
+    name: Generate and verify demo report
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Generate report
+        run: python -m studypilot.report generate data/study_week.json reports --revision "$GITHUB_SHA"
+      - name: Verify report
+        run: python -m studypilot.report verify data/study_week.json reports --revision "$GITHUB_SHA"
+      - name: Upload verified files
+        uses: actions/upload-artifact@v7
+        with:
+          name: studypilot-study-report
+          if-no-files-found: error
+          path: |
+            reports/study-report.html
+            reports/study-plan.json
+            reports/study-plan.csv
+            reports/validation.txt
